@@ -16,7 +16,7 @@ dependencies = [
   "itsdangerous>=2.2,<3",
   "cryptography>=50.0.2,<51",
   "jsonschema>=4.26.0,<5",
-  "python-multipart>=0.0.32,<1",
+  "python-multipart>=0.0.34,<1",
   "PyYAML>=6.0.4,<7",
   "httpx>=0.28.1,<1",
 ]
