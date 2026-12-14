@@ -389,3 +389,46 @@ def test_parse_and_rewrite_english_outcome_tags():
     rewritten = rewrite_action_in_notes(md, "action:0", new_tag)
     assert "@Action:[done][@alice][2026-10-18] Ship bilingual UI toggle" in rewritten
 
+
+def test_parse_and_rewrite_bulleted_and_trailing_mention_outcome_tags():
+    md = """### Key Takeaways
+- @决策: Adopt single-container SQLite deployment for v1.0
+  * @行动: Finalize reverse-proxy TLS checklist @admin
++ @Action: Email ops@example.com about deploy
+1. @开放问题: Should webhook retries support custom backoff?
+- @行动:[todo][@alice] Coordinate rollout with @bob
+"""
+    tags = parse_outcome_tags(md)
+    assert len(tags) == 5
+
+    assert tags[0].kind == "decision"
+    assert tags[0].content == "Adopt single-container SQLite deployment for v1.0"
+
+    assert tags[1].kind == "action"
+    assert tags[1].owner_name == "admin"
+    assert tags[1].content == "Finalize reverse-proxy TLS checklist"
+
+    # Email addresses must NOT be parsed as trailing @owner mentions
+    assert tags[2].kind == "action"
+    assert tags[2].owner_name is None
+    assert tags[2].content == "Email ops@example.com about deploy"
+
+    assert tags[3].kind == "question"
+    assert tags[3].content == "Should webhook retries support custom backoff?"
+
+    # Explicit bracket [@alice] takes precedence over trailing @bob
+    assert tags[4].kind == "action"
+    assert tags[4].owner_name == "alice"
+    assert tags[4].content == "Coordinate rollout with @bob"
+
+    rewritten = rewrite_action_in_notes(
+        md,
+        "action:0",
+        format_action_tag(
+            content="Finalize reverse-proxy TLS checklist",
+            status=ActionStatus.done,
+            owner="admin",
+        ),
+    )
+    assert "  * @行动:[done][@admin] Finalize reverse-proxy TLS checklist" in rewritten
+

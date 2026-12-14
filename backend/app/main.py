@@ -1,15 +1,17 @@
 import asyncio
+from collections.abc import Iterable
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 
 from app import models  # noqa: F401 - registers SQLAlchemy metadata
 from app.agendas.router import router as agendas_router
 from app.attachments.router import router as attachments_router
 from app.attachments.storage import AttachmentStorage
-from app.auth.router import admin_router, router as auth_router, v1_router as auth_v1_router
+from app.auth.router import admin_router, router as auth_router
 from app.calendar.router import router as calendar_router
 from app.auth.service import AuthService
 from app.config import Settings
@@ -32,6 +34,48 @@ from app.projects.router import router as projects_router, updates_router
 from app.runtime_info import package_version, readiness_payload
 from app.schema_guard import reject_legacy_schema
 from app.workspace.router import router as workspace_router
+
+
+def _build_versioned_api_router(routers: Iterable[APIRouter]) -> APIRouter:
+    """Create an explicit `/api/v1/*` router mirroring every `/api/*` route for native OpenAPI exposure."""
+    v1_router = APIRouter()
+    seen: set[tuple[str, frozenset[str]]] = set()
+    for router in routers:
+        for route in router.routes:
+            if not isinstance(route, APIRoute):
+                continue
+            if not route.path.startswith("/api/") or route.path.startswith("/api/v1/"):
+                continue
+            v1_path = "/api/v1/" + route.path[len("/api/") :]
+            methods = frozenset(route.methods or ())
+            if (v1_path, methods) in seen:
+                continue
+            seen.add((v1_path, methods))
+            v1_router.add_api_route(
+                v1_path,
+                route.endpoint,
+                response_model=route.response_model,
+                status_code=route.status_code,
+                tags=list(route.tags) if route.tags else None,
+                dependencies=list(route.dependencies) if route.dependencies else None,
+                summary=route.summary,
+                description=route.description,
+                response_description=route.response_description,
+                responses=dict(route.responses) if route.responses else None,
+                deprecated=route.deprecated,
+                methods=sorted(methods),
+                operation_id=f"v1_{route.unique_id}",
+                response_model_include=route.response_model_include,
+                response_model_exclude=route.response_model_exclude,
+                response_model_by_alias=route.response_model_by_alias,
+                response_model_exclude_unset=route.response_model_exclude_unset,
+                response_model_exclude_defaults=route.response_model_exclude_defaults,
+                response_model_exclude_none=route.response_model_exclude_none,
+                include_in_schema=route.include_in_schema,
+                response_class=route.response_class,
+                name=f"v1_{route.name}",
+            )
+    return v1_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -96,34 +140,53 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.plugin_worker = plugin_worker
     app.state.series_scheduler = series_scheduler
     install_error_handlers(app)
-    app.include_router(auth_router)
-    app.include_router(auth_v1_router)
-    app.include_router(admin_router)
-    app.include_router(meetings_router)
-    app.include_router(agendas_router)
-    app.include_router(attachments_router)
-    app.include_router(plugin_admin_router)
-    app.include_router(plugin_actions_router)
-    app.include_router(meeting_actions_router)
-    app.include_router(jobs_router)
-    app.include_router(projects_router)
-    app.include_router(updates_router)
-    app.include_router(outcomes_router)
-    app.include_router(workspace_router)
-    app.include_router(collaboration_router)
-    app.include_router(comments_router)
-    app.include_router(inbox_router)
-    app.include_router(calendar_router)
+
+    system_router = APIRouter(tags=["system"])
+
+    @system_router.get("/api/health")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @system_router.get("/api/meta")
+    def meta() -> dict[str, str]:
+        return {"version": package_version()}
+
+    @system_router.get("/api/health/ready")
+    def readiness() -> JSONResponse:
+        payload, ready = readiness_payload(
+            database,
+            plugin_manager,
+            plugin_worker,
+            test_mode=resolved.app_env == "test",
+        )
+        return JSONResponse(status_code=200 if ready else 503, content=payload)
+
+    api_routers = (
+        system_router,
+        auth_router,
+        admin_router,
+        meetings_router,
+        agendas_router,
+        attachments_router,
+        plugin_admin_router,
+        plugin_actions_router,
+        meeting_actions_router,
+        jobs_router,
+        projects_router,
+        updates_router,
+        outcomes_router,
+        workspace_router,
+        collaboration_router,
+        comments_router,
+        inbox_router,
+        calendar_router,
+    )
+    for router in api_routers:
+        app.include_router(router)
+    app.include_router(_build_versioned_api_router(api_routers))
 
     @app.middleware("http")
     async def reject_cross_origin_writes(request: Request, call_next):
-        path = request.scope.get("path", "")
-        if (
-            path.startswith("/api/v1/")
-            and not path.startswith("/api/v1/auth/api-key")
-            and not path.endswith("/ingest")
-        ):
-            request.scope["path"] = "/api/" + path[len("/api/v1/") :]
         origin = request.headers.get("origin", "").rstrip("/")
         if (
             request.method in {"POST", "PUT", "PATCH", "DELETE"}
@@ -140,24 +203,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 },
             )
         return await call_next(request)
-
-    @app.get("/api/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok"}
-
-    @app.get("/api/meta")
-    def meta() -> dict[str, str]:
-        return {"version": package_version()}
-
-    @app.get("/api/health/ready")
-    def readiness() -> JSONResponse:
-        payload, ready = readiness_payload(
-            database,
-            plugin_manager,
-            plugin_worker,
-            test_mode=resolved.app_env == "test",
-        )
-        return JSONResponse(status_code=200 if ready else 503, content=payload)
 
     frontend_dist = resolved.frontend_dist.resolve()
     frontend_index = frontend_dist / "index.html"

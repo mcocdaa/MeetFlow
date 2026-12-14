@@ -13,6 +13,19 @@ OutcomeKind = Literal["decision", "action", "question"]
 
 _BRACKET_RE = re.compile(r"^\[([^\]]+)\]")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_LIST_PREFIX_RE = re.compile(r"^(?:[-*+]\s+|\d+[.)]\s+)")
+_TRAILING_MENTION_RE = re.compile(r"\s+@([^\s@,;，；。]+)\s*$")
+
+
+def _split_list_prefix(raw_line: str) -> tuple[str, str]:
+    """Return (leading_whitespace_and_list_marker, stripped_content)."""
+    leading_ws_len = len(raw_line) - len(raw_line.lstrip())
+    leading_ws = raw_line[:leading_ws_len]
+    remainder = raw_line[leading_ws_len:]
+    match = _LIST_PREFIX_RE.match(remainder)
+    if match:
+        return leading_ws + match.group(0), remainder[match.end() :].strip()
+    return leading_ws, remainder.strip()
 
 
 @dataclass(frozen=True)
@@ -79,7 +92,16 @@ def parse_action_metadata(
 
         text = text[match.end() :]
 
-    return text.strip(), status, owner, due_date_val
+    text = text.strip()
+    if owner is None:
+        trailing_match = _TRAILING_MENTION_RE.search(text)
+        if trailing_match:
+            candidate_content = text[: trailing_match.start()].strip()
+            if candidate_content:
+                owner = trailing_match.group(1).strip()
+                text = candidate_content
+
+    return text, status, owner, due_date_val
 
 
 def format_action_tag(
@@ -128,20 +150,19 @@ def rewrite_action_in_notes(
     action_count = 0
     in_fence = False
     for idx, raw_line in enumerate(lines):
-        line = raw_line.strip()
-        if line.startswith("```") or line.startswith("~~~"):
+        stripped = raw_line.strip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
             in_fence = not in_fence
             continue
         if in_fence:
             continue
+        leading, line = _split_list_prefix(raw_line)
         matched_prefix = next(
             (prefix for prefix in _ACTION_PREFIXES if line.startswith(prefix)),
             None,
         )
         if matched_prefix is not None:
             if action_count == target_index:
-                leading_ws_len = len(raw_line) - len(raw_line.lstrip())
-                leading = raw_line[:leading_ws_len]
                 ending = "\n" if raw_line.endswith("\n") else ""
                 tag_line = new_tag_line
                 if matched_prefix != "@行动:" and tag_line.startswith("@行动:"):
@@ -162,12 +183,13 @@ def parse_outcome_tags(markdown: str) -> list[TaggedOutcome]:
     result: list[TaggedOutcome] = []
     in_fence = False
     for line_number, raw_line in enumerate(markdown.splitlines(), start=1):
-        line = raw_line.strip()
-        if line.startswith("```") or line.startswith("~~~"):
+        stripped = raw_line.strip()
+        if stripped.startswith("```") or stripped.startswith("~~~"):
             in_fence = not in_fence
             continue
         if in_fence:
             continue
+        _, line = _split_list_prefix(raw_line)
         matched = next(
             ((kind, prefix) for kind, prefix in _TAGS if line.startswith(prefix)),
             None,

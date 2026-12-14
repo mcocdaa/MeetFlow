@@ -370,7 +370,6 @@ class MeetingIngestRequest(BaseModel):
 
 
 @router.post("/api/meetings/{meeting_id}/ingest")
-@router.post("/api/v1/meetings/{meeting_id}/ingest")
 def ingest_meeting_notes(
     meeting_id: str,
     payload: MeetingIngestRequest,

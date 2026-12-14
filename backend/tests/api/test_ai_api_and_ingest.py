@@ -117,3 +117,108 @@ def test_atomic_meeting_notes_ingestion_via_api_key(authenticated_client, client
     assert len(updated_agenda["actions"]) == 1
     assert updated_agenda["actions"][0]["status"] == "done"
     assert len(updated_agenda["open_questions"]) == 0
+
+
+def _extract_readme_ingest_payload(readme_name: str) -> dict:
+    import json
+    import re
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parents[3]
+    text = (repo_root / readme_name).read_text(encoding="utf-8")
+    match = re.search(
+        r"/api/v1/meetings/<MEETING_ID>/ingest.*?-d\s+'(\{.*?\})'",
+        text,
+        flags=re.DOTALL,
+    )
+    assert match is not None, f"Could not find /ingest curl payload in {readme_name}"
+    return json.loads(match.group(1))
+
+
+def test_readme_ingest_quickstart_payloads_extract_outcomes(
+    authenticated_client, client, meeting_id
+):
+    api_key = authenticated_client.get("/api/v1/auth/api-key").json()["api_key"]
+    me_id = authenticated_client.get("/api/auth/me").json()["id"]
+
+    for readme_name in ("README.md", "README_CN.md"):
+        payload = _extract_readme_ingest_payload(readme_name)
+        res = client.post(
+            f"/api/v1/meetings/{meeting_id}/ingest",
+            headers={"X-API-Key": api_key},
+            json=payload,
+        )
+        assert res.status_code == 200, f"{readme_name} failed: {res.text}"
+        body = res.json()
+        assert body["decisions"] == 1
+        assert body["actions"] == 1
+        assert body["questions"] == 1
+        assert body["extracted"] == {"decisions": 1, "actions": 1, "questions": 1}
+
+        agenda = next(
+            a for a in body["agenda_items"] if a["id"] == body["ingested_agenda_item_id"]
+        )
+        assert agenda["status"] == "completed"
+        assert len(agenda["decisions"]) == 1
+        assert len(agenda["actions"]) == 1
+        assert agenda["actions"][0]["owner"]["id"] == me_id
+        assert "@admin" not in agenda["actions"][0]["content"]
+        assert len(agenda["open_questions"]) == 1
+
+
+def test_openapi_natively_exposes_versioned_api_v1_routes_without_scope_rewrite(
+    authenticated_client, client, meeting_id
+):
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parents[3]
+    main_source = (repo_root / "backend/app/main.py").read_text(encoding="utf-8")
+    assert 'request.scope["path"]' not in main_source
+
+    openapi_res = client.get("/openapi.json")
+    assert openapi_res.status_code == 200
+    schema = openapi_res.json()
+    paths = schema["paths"]
+
+    required_v1_paths = (
+        "/api/v1/health",
+        "/api/v1/meta",
+        "/api/v1/health/ready",
+        "/api/v1/auth/api-key",
+        "/api/v1/auth/api-key/rotate",
+        "/api/v1/projects",
+        "/api/v1/meetings",
+        "/api/v1/meetings/{meeting_id}",
+        "/api/v1/meetings/{meeting_id}/ingest",
+        "/api/v1/meetings/{meeting_id}/webhook-notify",
+        "/api/v1/calendar/feed-url",
+    )
+    for path in required_v1_paths:
+        assert path in paths, f"Missing {path} in /openapi.json"
+
+    # Every non-versioned /api/* route must have an explicit /api/v1/* mirror in OpenAPI
+    unversioned_api_paths = [
+        p for p in paths if p.startswith("/api/") and not p.startswith("/api/v1/")
+    ]
+    assert unversioned_api_paths
+    for path in unversioned_api_paths:
+        v1_path = "/api/v1/" + path[len("/api/") :]
+        assert v1_path in paths, f"Missing /api/v1 mirror for {path}"
+
+    # Verify operationIds are globally unique across /openapi.json
+    operation_ids: list[str] = []
+    for methods_map in paths.values():
+        for operation in methods_map.values():
+            if isinstance(operation, dict) and "operationId" in operation:
+                operation_ids.append(operation["operationId"])
+    assert len(operation_ids) == len(set(operation_ids))
+
+    # Runtime verification on native /api/v1 routes
+    assert client.get("/api/v1/health").json() == {"status": "ok"}
+    api_key = authenticated_client.get("/api/v1/auth/api-key").json()["api_key"]
+    meeting_res = client.get(
+        f"/api/v1/meetings/{meeting_id}",
+        headers={"X-API-Key": api_key},
+    )
+    assert meeting_res.status_code == 200
+    assert meeting_res.json()["id"] == meeting_id
