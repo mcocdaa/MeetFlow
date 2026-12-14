@@ -4,8 +4,8 @@
 
 ## Read first
 
-1. 先阅读[开发与维护文档](docs/README.md)，再按本次任务选择 `development.md`、`operations.md`、`release.md` 或插件契约。
-2. 修改已有行为前，阅读相关的当前实现、测试和最近提交；不要把带日期的设计/计划记录当作唯一事实来源。
+1. 先阅读[开发与维护文档](docs/README.md)，再按本次任务选择 `development.md`、`collaboration.md`、`operations.md`、`release.md` 或插件契约。
+2. 修改已有行为前，阅读相关的当前实现、测试和最近提交。
 3. 工作区存在未提交改动时，先确认目标文件没有与其他改动重叠。只暂存和提交本任务的文件。
 
 ## Repository rules
@@ -25,7 +25,7 @@
 .venv/bin/python -m pytest -q
 npm --prefix frontend test
 npm --prefix frontend run build
-python -m pytest -q backend/tests/test_release_workflow.py
+.venv/bin/python -m pytest -q backend/tests/test_release_workflow.py
 ```
 
 改动 Dockerfile、容器启动脚本或发布工作流时，遵循[发布指南](docs/release.md)的容器 smoke 说明。修改 Markdown 时检查本地链接和目标文件的 `git diff --check`；不要将既有无关文档的格式问题混入本次改动。
