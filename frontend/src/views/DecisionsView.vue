@@ -15,7 +15,7 @@ import { errorMessage, translateBackendError } from '../utils/errors'
 import { reviewStatusLabel } from '../utils/labels'
 import { formatDateTime } from '../utils/time'
 
-const { locale, tr, translateSeededText } = useI18n()
+const { locale, tr } = useI18n()
 
 const PAGE_SIZE = 50
 
@@ -45,12 +45,12 @@ let loadToken = 0
 let appliedHighlight = ''
 
 const projectNames = computed(() => Object.fromEntries(projects.value.map((project) => [project.id, project.name])))
-const reviewerOptions = computed(() => Object.entries(userNames.value).map(([id, name]) => ({ label: translateSeededText(name), value: id })))
+const reviewerOptions = computed(() => Object.entries(userNames.value).map(([id, name]) => ({ label: name, value: id })))
 /** The global list carries no capabilities payload; the backend stays the write authority (403/409). */
 const memberOptions = computed<UserRef[]>(() => Object.entries(userNames.value).map(([id, displayName]) => ({
   id,
   username: displayName,
-  display_name: translateSeededText(displayName),
+  display_name: displayName,
 })))
 const pagination = computed(() => ({ page: page.value, pageSize: PAGE_SIZE, itemCount: total.value }))
 
@@ -134,18 +134,18 @@ function reviewerBadges(row: Decision) {
     type: REVIEW_STATUS_TYPES[reviewer.status] ?? 'default',
     class: 'reviewer-badge',
   }, {
-    default: () => `${translateSeededText(nameOf(reviewer.user_id))}·${reviewStatusLabel(reviewer.status)}`,
+    default: () => `${nameOf(reviewer.user_id)}·${reviewStatusLabel(reviewer.status)}`,
   })))
 }
 
 const columns = computed<DataTableColumns<Decision>>(() => [
-  { title: tr('标题', 'Title'), key: 'title', minWidth: 120, ellipsis: { tooltip: true }, render: (row) => translateSeededText(row.title) },
+  { title: tr('标题', 'Title'), key: 'title', minWidth: 120, ellipsis: { tooltip: true }, render: (row) => row.title },
   {
     title: tr('项目', 'Project'),
     key: 'project',
     width: 124,
     ellipsis: { tooltip: true },
-    render: (row) => translateSeededText(projectNames.value[row.project_id] ?? row.project_id),
+    render: (row) => projectNames.value[row.project_id] ?? row.project_id,
   },
   {
     title: tr('状态', 'Status'),

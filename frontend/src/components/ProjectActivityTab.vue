@@ -15,7 +15,7 @@ import PluginEditorSlot from './PluginEditorSlot.vue'
 import ProjectUpdateComposer from './ProjectUpdateComposer.vue'
 import VersionConflictDialog from './VersionConflictDialog.vue'
 
-const { tr, translateSeededText, translateNotesMarkdown } = useI18n()
+const { tr } = useI18n()
 
 const props = defineProps<{ project: ProjectDetail; canContribute: boolean }>()
 const emit = defineEmits<{ reload: [] }>()
@@ -46,7 +46,7 @@ const conflictServer = ref<ProjectUpdate | null>(null)
 
 function actorName(item: ProjectActivityItem) {
   const raw = item.actor?.display_name || item.actor?.username
-  return raw ? translateSeededText(raw) : tr('系统', 'System')
+  return raw || tr('系统', 'System')
 }
 
 async function loadActivity(before?: number) {
@@ -235,9 +235,9 @@ onMounted(() => {
       <header class="section-heading"><h3>{{ tr('进展记录', 'Progress History') }}</h3></header>
       <div v-if="updates.length" class="project-activity-list">
         <article v-for="item in updates" :key="item.id" class="latest-update">
-          <MarkdownView :source="translateNotesMarkdown(item.content_markdown)" />
+          <MarkdownView :source="item.content_markdown" />
           <p class="attribution">
-            {{ item.created_by ? translateSeededText(item.created_by.display_name || item.created_by.username) : tr('系统', 'System') }} · {{ formatDateTime(item.created_at) }}
+            {{ item.created_by ? (item.created_by.display_name || item.created_by.username) : tr('系统', 'System') }} · {{ formatDateTime(item.created_at) }}
             <template v-if="item.source === 'ai_draft_applied'"> · {{ tr('AI 草稿', 'AI Draft') }}</template>
           </p>
         </article>

@@ -102,7 +102,7 @@ class AgendaService:
             return row.content
         return row.question_markdown
 
-    def _reconcile_derived_outcomes(
+    def reconcile_derived_outcomes(
         self, item: AgendaItem, tags: list[TaggedOutcome], actor: User
     ) -> None:
         meeting = item.meeting
@@ -439,7 +439,7 @@ class AgendaService:
         meeting.updated_by = actor.id
         try:
             self.session.flush()
-            self._reconcile_derived_outcomes(item, tags, actor)
+            self.reconcile_derived_outcomes(item, tags, actor)
             self._record(item, actor, "agenda.created")
             self.session.commit()
         except StaleDataError as exc:
@@ -470,7 +470,7 @@ class AgendaService:
         for field, value in changes.items():
             setattr(item, field, value)
         if tags is not None:
-            self._reconcile_derived_outcomes(item, tags, actor)
+            self.reconcile_derived_outcomes(item, tags, actor)
         item.updated_by = actor.id
         item.version += 1
         meeting.updated_by = actor.id

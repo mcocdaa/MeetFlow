@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta, timezone
+import socket
 import httpx
 import pytest
 from sqlalchemy import select
@@ -10,8 +11,15 @@ from app.auth.models import User
 from app.calendar.router import generate_ics_feed
 from app.collaboration.models import ActivityEvent
 from app.domain.enums import ActionStatus
+from app.errors import AppError
 from app.meetings.models import Meeting
 from app.outcomes.models import ActionItem, Decision
+from app.webhooks.adapter import (
+    WEBHOOK_CHANNELS,
+    MeetingWebhookSummary,
+    WebhookChannel,
+    get_webhook_channel,
+)
 
 
 def test_calendar_feed_url_and_ics_export(authenticated_client, meeting_id):
@@ -101,8 +109,12 @@ async def test_meeting_webhook_notification_feishu_and_dingtalk(authenticated_cl
 
     mock_post = AsyncMock()
     mock_post.return_value = httpx.Response(200, json={"StatusCode": 0, "StatusMessage": "success"})
+    public_dns = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
 
-    with patch("httpx.AsyncClient.post", mock_post):
+    with (
+        patch("httpx.AsyncClient.post", mock_post),
+        patch("app.webhooks.adapter.socket.getaddrinfo", return_value=public_dns),
+    ):
         # Test Feishu webhook notify using `platform` alias (sent by frontend modal)
         res = authenticated_client.post(
             f"/api/meetings/{meeting_id}/webhook-notify",
@@ -144,7 +156,10 @@ async def test_meeting_webhook_notification_feishu_and_dingtalk(authenticated_cl
     # Test DingTalk webhook notify
     mock_post.reset_mock()
     mock_post.return_value = httpx.Response(200, json={"errcode": 0, "errmsg": "ok"})
-    with patch("httpx.AsyncClient.post", mock_post):
+    with (
+        patch("httpx.AsyncClient.post", mock_post),
+        patch("app.webhooks.adapter.socket.getaddrinfo", return_value=public_dns),
+    ):
         res2 = authenticated_client.post(
             f"/api/meetings/{meeting_id}/webhook-notify",
             json={
@@ -186,3 +201,40 @@ def test_meeting_webhook_ssrf_protection_blocks_private_and_invalid_urls(
     )
     assert res.status_code == 422
     assert res.json()["error"]["code"] == "invalid_webhook_url"
+
+
+def test_webhook_channel_protocol_registry_and_signing():
+    assert set(WEBHOOK_CHANNELS) == {"feishu", "dingtalk", "generic"}
+    summary = MeetingWebhookSummary(
+        meeting_title="Weekly Sync",
+        project_name="Core",
+        completed_at_str="2026-12-14 10:00:00 UTC",
+        summary="Aligned on v1.0 release",
+        decisions=["Ship single container"],
+        actions=["Verify backups"],
+    )
+
+    for name in ("feishu", "dingtalk", "generic"):
+        channel = get_webhook_channel(name)
+        assert isinstance(channel, WebhookChannel)
+        card = channel.format_summary(summary)
+        assert isinstance(card, dict)
+
+    feishu_url, feishu_body, _ = get_webhook_channel("feishu").prepare_request(
+        "https://open.feishu.cn/hook/abc", {"msg_type": "interactive"}, secret="sec"
+    )
+    assert feishu_url == "https://open.feishu.cn/hook/abc"
+    assert "timestamp" in feishu_body and "sign" in feishu_body
+
+    dt_url, dt_body, _ = get_webhook_channel("dingtalk").prepare_request(
+        "https://oapi.dingtalk.com/robot/send?access_token=abc",
+        {"msgtype": "markdown"},
+        secret="SEC123",
+    )
+    assert "&timestamp=" in dt_url and "&sign=" in dt_url
+    assert "sign" not in dt_body
+
+    with pytest.raises(AppError) as exc_info:
+        get_webhook_channel("wecom")
+    assert exc_info.value.status_code == 422
+    assert exc_info.value.code == "unsupported_webhook_type"

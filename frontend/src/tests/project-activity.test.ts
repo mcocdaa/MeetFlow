@@ -194,7 +194,7 @@ describe('project activity ledger', () => {
     expect(screen.queryByRole('button', { name: '编辑进展 up1' })).not.toBeInTheDocument()
   })
 
-  it('localizes meeting.notes_ingested and translates seeded subjects across zh and en', async () => {
+  it('localizes activity event templates across zh and en without mutating user-authored subjects', async () => {
     const { setLocale } = await import('../i18n')
     apiMock.mockImplementation((path: string) => {
       if (path === '/api/projects/p1/activity?limit=50') {
@@ -217,7 +217,7 @@ describe('project activity ledger', () => {
     setLocale('en')
     try {
       expect(await screen.findByText(/Ran AI Smart Extract on meeting notes/)).toBeInTheDocument()
-      expect(await screen.findByText(/Created agenda item "Distributed Cache DR Drill & Gateway Rate-Limit Stress Test"/)).toBeInTheDocument()
+      expect(await screen.findByText(/Created agenda item "分布式缓存容灾演练与网关限流压测"/)).toBeInTheDocument()
     } finally {
       setLocale('zh')
     }

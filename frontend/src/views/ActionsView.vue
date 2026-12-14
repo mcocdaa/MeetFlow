@@ -14,7 +14,7 @@ import { useI18n } from '../i18n'
 import { errorMessage, translateBackendError } from '../utils/errors'
 import { formatDateTime } from '../utils/time'
 
-const { locale, tr, translateSeededText } = useI18n()
+const { locale, tr } = useI18n()
 
 type ActionRow = {
   id: string
@@ -56,7 +56,7 @@ let appliedHighlight = ''
 const memberOptions = computed<UserRef[]>(() => Object.entries(userNames.value).map(([id, displayName]) => ({
   id,
   username: displayName,
-  display_name: translateSeededText(displayName),
+  display_name: displayName,
 })))
 const pagination = computed(() => ({ page: page.value, pageSize: PAGE_SIZE, itemCount: total.value }))
 
@@ -209,8 +209,8 @@ function actionButtons(row: ActionRow): VNodeChild[] {
 }
 
 const columns = computed<DataTableColumns<ActionRow>>(() => [
-  { title: tr('内容', 'Action'), key: 'content', minWidth: 120, ellipsis: { tooltip: true }, render: (row) => translateSeededText(row.content) },
-  { title: tr('负责人', 'Owner'), key: 'owner', width: 76, render: (row) => translateSeededText(nameOf(row.owner_user_id)) },
+  { title: tr('内容', 'Action'), key: 'content', minWidth: 120, ellipsis: { tooltip: true }, render: (row) => row.content },
+  { title: tr('负责人', 'Owner'), key: 'owner', width: 76, render: (row) => nameOf(row.owner_user_id) },
   {
     title: tr('优先级', 'Priority'),
     key: 'priority',

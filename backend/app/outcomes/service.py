@@ -1037,7 +1037,7 @@ class OutcomeService:
         if tags:
             from app.agendas.service import AgendaService
 
-            AgendaService(self.session)._reconcile_derived_outcomes(item, tags, actor)
+            AgendaService(self.session).reconcile_derived_outcomes(item, tags, actor)
         source.version += 1
         source.updated_by = actor.id
         source_meeting_id = source_meeting.id
