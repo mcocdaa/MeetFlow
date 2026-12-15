@@ -164,15 +164,6 @@ def rotate_api_key(
     )
 
 
-v1_router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
-v1_router.add_api_route(
-    "/api-key", get_api_key, methods=["GET"], response_model=ApiKeyResponse
-)
-v1_router.add_api_route(
-    "/api-key/rotate", rotate_api_key, methods=["POST"], response_model=ApiKeyResponse
-)
-
-
 @router.post("/change-password", status_code=204)
 def change_password(
     payload: PasswordRequest,

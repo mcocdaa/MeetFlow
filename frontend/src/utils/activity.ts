@@ -1,4 +1,4 @@
-import { locale, translateSeededText } from '../i18n'
+import { locale } from '../i18n'
 
 type ActivityPayload = Record<string, unknown> | null | undefined
 
@@ -141,7 +141,6 @@ export function activityLabel(eventType: string, payload?: ActivityPayload): str
   const dict = locale.value === 'en' ? EN_ACTIVITY_TEMPLATES : ACTIVITY_TEMPLATES
   const template = dict[eventType]
   if (!template) return eventType
-  const rawSubject = subjectOf(payload)
-  const subject = rawSubject ? translateSeededText(rawSubject, locale.value) : null
+  const subject = subjectOf(payload)
   return (subject ? template[0] : template[1]).replace('{subject}', subject ?? '')
 }

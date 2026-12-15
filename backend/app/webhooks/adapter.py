@@ -7,7 +7,8 @@ import ipaddress
 import os
 import socket
 import time
-from typing import Any, Literal
+from dataclasses import dataclass
+from typing import Any, Literal, Protocol, runtime_checkable
 from urllib.parse import quote_plus, urlsplit, urlunsplit
 
 import httpx
@@ -15,6 +16,30 @@ import httpx
 from app.errors import AppError
 
 WebhookType = Literal["feishu", "dingtalk", "generic"]
+
+
+@dataclass(frozen=True)
+class MeetingWebhookSummary:
+    meeting_title: str
+    project_name: str
+    completed_at_str: str
+    summary: str
+    decisions: list[str]
+    actions: list[str]
+
+
+@runtime_checkable
+class WebhookChannel(Protocol):
+    name: str
+
+    def format_summary(self, summary: MeetingWebhookSummary) -> dict[str, Any]: ...
+
+    def prepare_request(
+        self,
+        webhook_url: str,
+        payload: dict[str, Any],
+        secret: str | None = None,
+    ) -> tuple[str, dict[str, Any], dict[str, str]]: ...
 
 _BLOCKED_NETWORKS = (
     ipaddress.ip_network("127.0.0.0/8"),
@@ -232,6 +257,120 @@ def format_generic_card(
     }
 
 
+class FeishuWebhookChannel:
+    name = "feishu"
+
+    def format_summary(self, summary: MeetingWebhookSummary) -> dict[str, Any]:
+        return format_feishu_card(
+            meeting_title=summary.meeting_title,
+            project_name=summary.project_name,
+            completed_at_str=summary.completed_at_str,
+            summary=summary.summary,
+            decisions=summary.decisions,
+            actions=summary.actions,
+        )
+
+    def prepare_request(
+        self,
+        webhook_url: str,
+        payload: dict[str, Any],
+        secret: str | None = None,
+    ) -> tuple[str, dict[str, Any], dict[str, str]]:
+        headers = {"Content-Type": "application/json"}
+        body = dict(payload)
+        if secret:
+            timestamp = str(int(time.time()))
+            string_to_sign = f"{timestamp}\n{secret}".encode("utf-8")
+            hmac_code = hmac.new(string_to_sign, b"", digestmod=hashlib.sha256).digest()
+            sign = base64.b64encode(hmac_code).decode("utf-8")
+            body["timestamp"] = timestamp
+            body["sign"] = sign
+        return webhook_url, body, headers
+
+
+class DingTalkWebhookChannel:
+    name = "dingtalk"
+
+    def format_summary(self, summary: MeetingWebhookSummary) -> dict[str, Any]:
+        return format_dingtalk_card(
+            meeting_title=summary.meeting_title,
+            project_name=summary.project_name,
+            completed_at_str=summary.completed_at_str,
+            summary=summary.summary,
+            decisions=summary.decisions,
+            actions=summary.actions,
+        )
+
+    def prepare_request(
+        self,
+        webhook_url: str,
+        payload: dict[str, Any],
+        secret: str | None = None,
+    ) -> tuple[str, dict[str, Any], dict[str, str]]:
+        url = webhook_url
+        headers = {"Content-Type": "application/json"}
+        body = dict(payload)
+        if secret:
+            timestamp = str(round(time.time() * 1000))
+            secret_enc = secret.encode("utf-8")
+            string_to_sign = f"{timestamp}\n{secret}".encode("utf-8")
+            hmac_code = hmac.new(
+                secret_enc, string_to_sign, digestmod=hashlib.sha256
+            ).digest()
+            sign = quote_plus(base64.b64encode(hmac_code).decode("utf-8"))
+            sep = "&" if "?" in url else "?"
+            url = f"{url}{sep}timestamp={timestamp}&sign={sign}"
+        return url, body, headers
+
+
+class GenericWebhookChannel:
+    name = "generic"
+
+    def format_summary(self, summary: MeetingWebhookSummary) -> dict[str, Any]:
+        return format_generic_card(
+            meeting_title=summary.meeting_title,
+            project_name=summary.project_name,
+            completed_at_str=summary.completed_at_str,
+            summary=summary.summary,
+            decisions=summary.decisions,
+            actions=summary.actions,
+        )
+
+    def prepare_request(
+        self,
+        webhook_url: str,
+        payload: dict[str, Any],
+        secret: str | None = None,
+    ) -> tuple[str, dict[str, Any], dict[str, str]]:
+        return webhook_url, dict(payload), {"Content-Type": "application/json"}
+
+
+WEBHOOK_CHANNELS: dict[str, WebhookChannel] = {}
+
+
+def register_webhook_channel(channel: WebhookChannel) -> None:
+    WEBHOOK_CHANNELS[channel.name] = channel
+
+
+def get_webhook_channel(webhook_type: str) -> WebhookChannel:
+    channel = WEBHOOK_CHANNELS.get(webhook_type)
+    if channel is None:
+        raise AppError(
+            422,
+            "unsupported_webhook_type",
+            f"不支持的 Webhook 通道类型: {webhook_type}",
+        )
+    return channel
+
+
+for _default_channel in (
+    FeishuWebhookChannel(),
+    DingTalkWebhookChannel(),
+    GenericWebhookChannel(),
+):
+    register_webhook_channel(_default_channel)
+
+
 async def dispatch_webhook(
     webhook_url: str,
     webhook_type: WebhookType,
@@ -241,25 +380,10 @@ async def dispatch_webhook(
     allow_private: bool = False,
 ) -> dict[str, Any]:
     validate_webhook_url(webhook_url, allow_private=allow_private)
-    url = webhook_url.strip()
-    headers = {"Content-Type": "application/json"}
-    body = dict(payload)
-
-    if webhook_type == "dingtalk" and secret:
-        timestamp = str(round(time.time() * 1000))
-        secret_enc = secret.encode("utf-8")
-        string_to_sign = f"{timestamp}\n{secret}".encode("utf-8")
-        hmac_code = hmac.new(secret_enc, string_to_sign, digestmod=hashlib.sha256).digest()
-        sign = quote_plus(base64.b64encode(hmac_code).decode("utf-8"))
-        url = f"{url}&timestamp={timestamp}&sign={sign}" if "?" in url else f"{url}?timestamp={timestamp}&sign={sign}"
-
-    elif webhook_type == "feishu" and secret:
-        timestamp = str(int(time.time()))
-        string_to_sign = f"{timestamp}\n{secret}".encode("utf-8")
-        hmac_code = hmac.new(string_to_sign, b"", digestmod=hashlib.sha256).digest()
-        sign = base64.b64encode(hmac_code).decode("utf-8")
-        body["timestamp"] = timestamp
-        body["sign"] = sign
+    channel = get_webhook_channel(webhook_type)
+    url, body, headers = channel.prepare_request(
+        webhook_url.strip(), payload, secret=secret
+    )
 
     async with httpx.AsyncClient(timeout=10.0) as client:
         try:

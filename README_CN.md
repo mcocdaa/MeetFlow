@@ -26,7 +26,7 @@
 - **行内结构化结论自动提取**：在议题 Markdown 记录中直接书写 `@决策:`、`@行动:`、`@开放问题:`，保存时自动同步至跨会议追踪视图，同时保留手动添加的独立产出。
 - **AI 纪要原子导入接口（Headless Ingestion）**：支持通过个人访问令牌（`X-API-Key: mf_...` 或 `Authorization: Bearer mf_...`）调用 `POST /api/v1/meetings/{id}/ingest`，一键写入议题纪要并自动提取结构化结论与行动项。
 - **周期会议系列与日历订阅**：支持按天、周、月、年配置带 IANA 时区的固定周期会议系列及临时加会，提供标准 iCalendar（`.ics`）订阅源。
-- **项目级权限治理与群机器人通知**：内置项目角色（负责人 `lead`、成员 `member`、干系人 `stakeholder`）与单场会议嘉宾邀请边界，支持飞书、企业微信、钉钉及通用 Webhook 纪要推送。
+- **项目级权限治理与群机器人通知**：内置项目角色（负责人 `lead`、成员 `member`、干系人 `stakeholder`）与单场会议嘉宾邀请边界，支持飞书、钉钉及通用 Webhook 纪要推送。
 - **加固单容器生产部署**：公开多架构镜像（`ghcr.io/mcocdaa/meetflow`，支持 `linux/amd64` 与 `linux/arm64`），基于 FastAPI + Vue 3 + SQLite 构建，默认支持只读根文件系统与非特权运行。
 
 ---

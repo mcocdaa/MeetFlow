@@ -4,7 +4,9 @@
 
 ## 架构概览
 
-- 后端是 Python 3.12 上的 FastAPI 和 SQLAlchemy 服务；路由、领域服务与数据模型都位于 `backend/app/`。
+- 后端是 Python 3.12 上的 FastAPI 和 SQLAlchemy 服务；路由、领域服务与数据模型都位于 `backend/app/`。`backend/app/main.py` 显式把所有 `/api/*` 路由镜像挂载至 `/api/v1/*`，确保 `/openapi.json` 原生暴露完整版本化接口契约（不通过中间件改写路径）。
+- 会议纪要原子导入逻辑集中在 `backend/app/agendas/ingestion.py::AgendaIngestionService`，支持普通行与 Markdown 列表项前缀（`- `、`* `、`+ `、`1. `）以及尾随 `@owner` 语法。
+- 群聊通知通过 `backend/app/webhooks/adapter.py` 的 `WebhookChannel` 协议与 `WEBHOOK_CHANNELS` 注册表分发，当前支持 `feishu`、`dingtalk` 与 `generic` 三种通道。
 - 前端是 Vue 3、TypeScript 与 Vite，源码位于 `frontend/src/`；生产构建由同一个 FastAPI 服务提供。UI 使用 Naive UI（仅浅色主题）并保留深绿品牌：`frontend/src/theme/naive.ts` 维护 `themeOverrides` 与状态色映射（`statusTone`/`priorityTone`），品牌 token 的唯一权威值仍是 `frontend/src/styles.css` 的 `:root`（改一处必须两处同步）。图标一律 `@lucide/vue` 组件经 `NIcon` 渲染，字母头像统一走 `AppAvatar`（优先使用后端 `avatar_color`）；编辑器与富文本渲染沿用 Milkdown Crepe 与 marked + DOMPurify；状态保持既有 reactive 单例模式（`auth/session.ts`、`useInboxUnread`、`useUserNameMap`），不引入 Pinia。
 - 跨页交互约定：创建/编辑实体用右侧 `n-drawer` 表单（宽度 `min(560px, 100vw)`），确认/破坏性操作优先 `n-popconfirm`（信息量大时 `n-dialog`）；瞬时反馈用 `n-message`，页面级错误保留行内 `n-alert`；稠密全局列表（行动项、决策、管理员用户、插件事件）用 `n-data-table` + 服务端筛选分页，富内容面（首页、项目、会议、工作区）保留卡片/行布局。
 - SQLite 保存结构化数据，附件和备份保存在数据目录。容器运行时的持久化目录是 `/app/data`，部署时对应宿主机的 `./data/`。
@@ -77,7 +79,7 @@ docker compose down
 
 ## 多用户工作区访问
 
-项目是工作区访问边界。完整的角色和 API 契约见[协同加固设计](superpowers/specs/2026-08-01-collaboration-hardening-design.md)：`admin` 与项目负责人（lead）可管理工作区，`member` 可贡献会议、议题、产出、附件和项目进展，`stakeholder` 只能查看。非项目成员若被邀请为某场会议参与人，仅能查看该场会议及其材料，并可在该会议评论；这不授予项目级访问或写入权。
+项目是工作区访问边界。完整的角色和 API 契约见[多用户协同与权限契约](collaboration.md)：`admin` 与项目负责人（lead）可管理工作区，`member` 可贡献会议、议题、产出、附件和项目进展，`stakeholder` 只能查看。非项目成员若被邀请为某场会议参与人，仅能查看该场会议及其材料，并可在该会议评论；这不授予项目级访问或写入权。
 
 项目和会议详情的 `capabilities` 由服务端计算，前端只能据此渲染操作入口，不能从登录角色或成员列表自行推导权限。附件响应另有逐项 `can_delete`，它同时反映贡献能力及作者/管理员约束。个人 attention 与 inbox 共用同一工作区通知范围：权限撤销后，既有私有项目通知不得出现在列表、增量、未读数或已读命令中。编辑项目进展必须提交 `expected_version`；过期写入返回 `409 version_conflict`，客户端应刷新后重试。该版本字段和 `project_members.user_id` 索引由 Alembic 迁移 `0009` 交付，不能用测试建表逻辑替代生产迁移。
 
