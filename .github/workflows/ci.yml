@@ -21,21 +21,14 @@ jobs:
   frontend:
     uses: ./.github/workflows/test-frontend.yml
 
-  container:
-    needs: [backend, frontend]
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check documentation architecture
+        run: python3 scripts/check_docs_architecture.py
       - name: Validate compose.yaml
         run: docker compose -f compose.yaml config -q
-      - uses: docker/setup-buildx-action@v4
-      - uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: false
-          load: true
-          tags: meetflow:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Smoke direct Docker run
-        run: bash scripts/ci-container-smoke.sh meetflow:ci

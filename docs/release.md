@@ -1,24 +1,27 @@
 # MeetFlow 发布指南
 
+> Status: active | Authority: user-approved
+
 本文面向维护 GitHub 仓库、发布公共镜像或修改 CI 的开发者和 agent。服务器更新和回滚请阅读[运维指南](operations.md)，普通使用者的启动方式在根目录[README](../README.md)。
 
 ## 持续集成
 
-`.github/workflows/ci.yml` 在推送到 `main` 和所有 Pull Request 上运行。它包含：
+`.github/workflows/ci.yml` 在推送到 `main` 和所有 Pull Request 上运行。它只执行快速、确定性的代码与配置检查，不构建或推送容器镜像：
 
 - 后端完整测试与 Python 字节码编译检查；
 - 前端依赖安装、测试与生产构建；
-- 依赖前两项成功的容器构建，并以受限权限实际启动新镜像。
+- 文档四层架构守卫（`python3 scripts/check_docs_architecture.py`）与 `docker compose -f compose.yaml config -q` 静态配置校验。
 
 后端与前端测试步骤由可复用工作流 `.github/workflows/test-backend.yml` 和 `test-frontend.yml` 提供；`ci.yml` 与发布工作流共用这两份定义，避免测试命令分叉。修改测试步骤时只需改对应可复用工作流。
 
-容器 job 使用 `scripts/ci-container-smoke.sh` 检查镜像默认路径、只读启动、健康接口和宿主机绑定的 SQLite 持久化。它不会推送镜像。
-
-`ci.yml` 不支持手动派发。需要测试未发布提交时，推送 `main` 或创建 Pull Request；GitHub Actions 页面也可以重新运行已经存在的 CI 记录。
+`ci.yml` 不支持手动派发。需要测试未发布提交时，推送 `main` 或创建 Pull Request；需要验证容器镜像构建与只读冒烟时，手动触发 `.github/workflows/release.yml`（`workflow_dispatch` dry-run）。
 
 ## 发布镜像
 
-`.github/workflows/release.yml` 只在 `v*` tag 推送时启动。工作流首先校验 tag 是带 `v` 前缀的 SemVer（可带预发布后缀），并且与 `pyproject.toml` 的 `version` 严格对应（`v0.3.0` 对应 `0.3.0`，预发布可用 `v0.3.0-rc.1`），然后通过可复用测试工作流运行后端测试、前端测试和前端生产构建。
+`.github/workflows/release.yml` 在 `v*` tag 推送或手动 `workflow_dispatch` 时启动：
+
+- **手动 `workflow_dispatch`（dry-run）**：运行前后端完整测试后，本地构建单架构冒烟镜像 `meetflow:release-smoke` 并执行 `scripts/ci-container-smoke.sh`（检查镜像默认环境变量、只读根文件系统启动、健康接口与宿主机绑定 SQLite 持久化），不登录 GHCR、不推送镜像也不创建 Release。
+- **`v*` tag 推送（正式/预发布）**：首先校验 tag 是带 `v` 前缀的 SemVer（可带预发布后缀），并与 `pyproject.toml` 的 `version` 严格对应（`v0.3.0` 对应 `0.3.0`，预发布可用 `v0.3.0-rc.1`），随后运行前后端测试，并在多架构推送前先执行本地构建与 `scripts/ci-container-smoke.sh` 容器冒烟。
 
 发布 tag 必须指向 `main` 历史中的提交。GitHub 的 `main` 保护规则负责要求 PR 与 CI；发布工作流还会拉取 `main` 并拒绝任何不在该历史中的 tag，因此不能从未合并的功能分支发布镜像。
 

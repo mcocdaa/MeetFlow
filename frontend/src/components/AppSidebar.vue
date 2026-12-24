@@ -11,6 +11,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { session } from '../auth/session'
 import { unreadCount } from '../composables/useInboxUnread'
 import { useI18n } from '../i18n'
+import BrandMark from './BrandMark.vue'
 
 type NavigationLink = { to: string; label: string; icon: Component }
 type MenuOverrides = NonNullable<GlobalThemeOverrides['Menu']>
@@ -33,16 +34,15 @@ const adminLinks = computed<NavigationLink[]>(() => [
   { to: '/account', label: tr('设置', 'Settings'), icon: Settings },
 ])
 
-// NMenu paints its own inline theme variables, so the dark sidebar needs its own overrides
-// instead of the CSS variable cascade (brand colours stay in styles.css).
+// NMenu paints its own inline theme variables, so the neutral charcoal sidebar sets its own overrides.
 const sidebarMenuTheme: MenuOverrides = {
-  itemColorHoverInverted: '#1d2940',
-  itemColorActiveInverted: '#25324a',
-  itemColorActiveHoverInverted: '#25324a',
-  itemTextColorInverted: '#b7c2d3',
+  itemColorHoverInverted: '#1e222b',
+  itemColorActiveInverted: '#262b36',
+  itemColorActiveHoverInverted: '#262b36',
+  itemTextColorInverted: '#b8c0ce',
   itemTextColorHoverInverted: '#ffffff',
   itemTextColorActiveInverted: '#ffffff',
-  itemIconColorInverted: '#8fa0b9',
+  itemIconColorInverted: '#8e98a8',
   itemIconColorHoverInverted: '#ffffff',
   itemIconColorActiveInverted: '#ffffff',
   itemHeight: '40px',
@@ -69,16 +69,15 @@ function renderNavIcon(icon: Component): VNodeChild {
 function renderLabel(option: MenuOption): VNodeChild {
   const link = [...workspaceLinks.value, ...adminLinks.value].find((item) => item.to === option.key)
   if (!link) return typeof option.label === 'string' ? option.label : null
-  // The icon lives inside the anchor so the whole item is one link target (the existing tests
-  // assert every navigation link contains its svg).
+  // The icon lives inside the anchor so the whole item is one link target.
   const content: VNodeChild[] = [renderNavIcon(link.icon), link.label]
   if (link.to === '/inbox') {
-    // The badge stays inside the link but the explicit aria-label keeps the numeric badge out
-    // of the link's accessible name.
+    // Keep one quiet non-numeric dot cue on Inbox rather than dual ticking counters.
     content.push(h(NBadge, {
-      value: unreadCount.value,
+      dot: true,
       show: unreadCount.value > 0,
       'aria-hidden': 'true',
+      class: 'inbox-quiet-cue',
     }))
   }
   return h(RouterLink, { to: link.to, 'aria-label': link.label }, { default: () => content })
@@ -101,8 +100,8 @@ const adminOptions = computed<MenuOption[]>(() =>
     content-class="sidebar-body"
   >
     <RouterLink class="workspace-brand" to="/">
-      <span class="brand-mark brand-mark-small">M</span>
-      <span><strong>MeetFlow</strong><small>{{ tr('团队会议工作区', 'Team Workspace') }}</small></span>
+      <span class="brand-mark brand-mark-small"><BrandMark :size="18" /></span>
+      <strong>MeetFlow</strong>
     </RouterLink>
     <nav class="sidebar-nav" :aria-label="tr('工作区导航', 'Workspace navigation')">
       <NMenu
@@ -125,4 +124,3 @@ const adminOptions = computed<MenuOption[]>(() =>
     </nav>
   </NLayoutSider>
 </template>
-

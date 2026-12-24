@@ -11,6 +11,7 @@ import type { AgendaDraft, AgendaItem, Attachment, Meeting } from '../domain/mee
 import type { ActionItem, ActionStatus } from '../domain/outcomes'
 import type { Project } from '../domain/projects'
 import { Check } from '@lucide/vue'
+import { vTooltip } from '../directives/tooltip'
 import AttachmentPanel from './AttachmentPanel.vue'
 import MarkdownEditor from './MarkdownEditor.vue'
 import type { MarkdownEditorHandle } from './MarkdownEditor.vue'
@@ -577,7 +578,8 @@ const noteActionTags = computed(() => {
               class="action-checkbox-btn"
               :class="[`status-${action.status}`]"
               :disabled="!canContribute"
-              :title="tr('切换完成状态', 'Toggle completion')"
+              v-tooltip="tr('切换完成状态', 'Toggle completion')"
+              :aria-label="tr('切换完成状态', 'Toggle completion')"
               @click="toggleActionStatus(action)"
             >
               <span v-if="action.status === 'done'" class="action-check-icon"><Check :size="12" :stroke-width="3" /></span>
@@ -592,7 +594,7 @@ const noteActionTags = computed(() => {
                 class="action-status-pill-btn"
                 :class="[`pill-${action.status}`]"
                 :disabled="!canContribute"
-                :title="tr('点击切换状态', 'Click to cycle status')"
+                v-tooltip="tr('点击切换状态', 'Click to cycle status')"
                 @click="cycleActionStatus(action)"
               >
                 {{ actionStatusLabel(action.status) }}

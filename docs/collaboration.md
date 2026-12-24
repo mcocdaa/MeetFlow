@@ -1,5 +1,7 @@
 # MeetFlow 多用户协同与权限契约
 
+> Status: active | Authority: user-approved
+
 本文记录项目工作区访问边界、服务端能力推导、以及项目进展乐观并发控制的当前实现契约。
 
 ## 1. 角色与能力矩阵

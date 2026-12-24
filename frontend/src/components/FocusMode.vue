@@ -12,6 +12,7 @@ import type { MarkdownEditorHandle } from './MarkdownEditor.vue'
 import OutcomeComposer from './OutcomeComposer.vue'
 import { useI18n } from '../i18n'
 import { Check, ChevronLeft, ChevronRight } from '@lucide/vue'
+import { vTooltip } from '../directives/tooltip'
 
 const { locale, toggleLocale, tr } = useI18n()
 
@@ -369,7 +370,8 @@ const noteActionTags = computed(() => {
             type="button"
             class="icon-nav-btn"
             :disabled="currentIndex <= 0"
-            :title="tr('上一议题', 'Previous topic')"
+            v-tooltip="tr('上一议题', 'Previous topic')"
+            :aria-label="tr('上一议题', 'Previous topic')"
             @click="selectAgenda(meeting.agenda_items[currentIndex - 1].id)"
           >
             <ChevronLeft :size="14" />
@@ -378,7 +380,8 @@ const noteActionTags = computed(() => {
             type="button"
             class="icon-nav-btn"
             :disabled="currentIndex >= totalItems - 1"
-            :title="tr('下一议题', 'Next topic')"
+            v-tooltip="tr('下一议题', 'Next topic')"
+            :aria-label="tr('下一议题', 'Next topic')"
             @click="selectAgenda(meeting.agenda_items[currentIndex + 1].id)"
           >
             <ChevronRight :size="14" />
@@ -418,7 +421,7 @@ const noteActionTags = computed(() => {
           <span class="lang-label">{{ locale === 'zh' ? 'EN' : '中文' }}</span>
         </button>
 
-        <button type="button" class="focus-exit-btn" @click="exitFocus" :title="tr('退出专注模式 (Esc)', 'Exit Focus Mode (Esc)')">
+        <button type="button" class="focus-exit-btn" @click="exitFocus" v-tooltip="tr('退出专注模式 (Esc)', 'Exit Focus Mode (Esc)')">
           {{ tr('退出专注', 'Exit Focus') }} <kbd>Esc</kbd>
         </button>
       </div>
@@ -538,7 +541,8 @@ const noteActionTags = computed(() => {
                   class="action-checkbox-toggle"
                   :class="[`status-${action.status}`]"
                   :disabled="!canContribute"
-                  :title="tr('点击切换完成状态', 'Toggle completion')"
+                  v-tooltip="tr('点击切换完成状态', 'Toggle completion')"
+                  :aria-label="tr('点击切换完成状态', 'Toggle completion')"
                   @click="toggleActionStatus(action)"
                 >
                   <span v-if="action.status === 'done'" class="check-mark-animated"><Check :size="12" :stroke-width="3" /></span>
@@ -555,7 +559,7 @@ const noteActionTags = computed(() => {
                 class="status-cycle-pill"
                 :class="[`pill-${action.status}`]"
                 :disabled="!canContribute"
-                :title="tr('点击循环状态 (待办 -> 进行中 -> 已完成)', 'Click to cycle status (Todo -> Doing -> Done)')"
+                v-tooltip="tr('点击循环状态 (待办 -> 进行中 -> 已完成)', 'Click to cycle status (Todo -> Doing -> Done)')"
                 @click="cycleActionStatus(action)"
               >
                 {{ actionStatusLabel(action.status) }}

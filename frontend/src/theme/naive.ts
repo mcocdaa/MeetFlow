@@ -1,15 +1,34 @@
 /**
- * Naive UI theme overrides and status tone mapping.
+ * Naive UI theme overrides (neutral warm-white light & neutral charcoal dark)
+ * and status tone mapping.
  *
- * The brand's authoritative token values live in `src/styles.css` `:root` (`--green`,
- * `--ink`, ...). Naive cannot read CSS custom properties at runtime, so this file
- * repeats the same literal values; when a brand token changes, update both places.
  * Status colors have a single source of truth here (`statusTone`/`priorityTone`).
  */
 
 import type { GlobalThemeOverrides } from 'naive-ui'
 
 export type StatusTone = 'success' | 'warning' | 'completed' | 'error' | 'muted'
+
+const SHARED_FONT =
+  'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif'
+
+const SHARED_COMPONENTS: Pick<GlobalThemeOverrides, 'Button' | 'Tag' | 'Card' | 'Input'> = {
+  Button: {
+    heightMedium: '40px',
+    heightSmall: '34px',
+    borderRadiusMedium: '9px',
+    fontWeight: '700',
+  },
+  Tag: {
+    borderRadius: '999px',
+  },
+  Card: {
+    borderRadius: '14px',
+  },
+  Input: {
+    borderRadius: '9px',
+  },
+}
 
 export const naiveThemeOverrides: GlobalThemeOverrides = {
   common: {
@@ -21,40 +40,58 @@ export const naiveThemeOverrides: GlobalThemeOverrides = {
     warningColor: '#e9a23b',
     errorColor: '#ae3f36',
     infoColor: '#0b6a58',
-    borderRadius: '8px',
-    textColorBase: '#17232d',
-    textColor1: '#17232d',
-    textColor2: '#4a545e',
-    textColor3: '#66727f',
-    borderColor: '#d7dde3',
-    dividerColor: '#e5e9ed',
-    bodyColor: '#f1f3f5',
-    cardColor: '#fbfcfd',
+    borderRadius: '9px',
+    textColorBase: '#16191f',
+    textColor1: '#16191f',
+    textColor2: '#48505c',
+    textColor3: '#656e7c',
+    borderColor: '#e2e5ea',
+    dividerColor: '#eaedf1',
+    bodyColor: '#fafafa',
+    cardColor: '#ffffff',
     modalColor: '#ffffff',
     popoverColor: '#ffffff',
     tableColor: '#ffffff',
-    fontFamily:
-      'Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif',
+    fontFamily: SHARED_FONT,
   },
-  Button: {
-    heightMedium: '40px',
-    heightSmall: '34px',
-    borderRadiusMedium: '8px',
-    fontWeight: '700',
-  },
-  Tag: {
-    borderRadius: '999px',
-  },
-  Card: {
-    borderRadius: '12px',
-  },
+  ...SHARED_COMPONENTS,
   DataTable: {
-    thColor: '#f4f6f8',
+    thColor: '#f6f7f9',
     tdColor: '#ffffff',
-    borderColor: '#e5e9ed',
+    borderColor: '#eaedf1',
   },
-  Input: {
-    borderRadius: '8px',
+}
+
+export const naiveDarkThemeOverrides: GlobalThemeOverrides = {
+  common: {
+    primaryColor: '#2aa88e',
+    primaryColorHover: '#38ba9f',
+    primaryColorPressed: '#1f8a74',
+    primaryColorSuppl: '#38ba9f',
+    successColor: '#3cb371',
+    warningColor: '#eab354',
+    errorColor: '#e06666',
+    infoColor: '#2aa88e',
+    borderRadius: '9px',
+    textColorBase: '#edf0f5',
+    textColor1: '#edf0f5',
+    textColor2: '#c4cbd6',
+    textColor3: '#959fae',
+    borderColor: '#2a303c',
+    dividerColor: '#242934',
+    bodyColor: '#0f1115',
+    cardColor: '#171a21',
+    modalColor: '#171a21',
+    popoverColor: '#1d212a',
+    tableColor: '#171a21',
+    inputColor: '#12151b',
+    fontFamily: SHARED_FONT,
+  },
+  ...SHARED_COMPONENTS,
+  DataTable: {
+    thColor: '#1c2029',
+    tdColor: '#171a21',
+    borderColor: '#262b36',
   },
 }
 
