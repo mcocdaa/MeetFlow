@@ -50,6 +50,11 @@ it('uses workspace navigation instead of the legacy meeting archive shell', () =
   }
 
   expect(screen.queryByText('会议不是终点')).not.toBeInTheDocument()
+  expect(screen.queryByText('共享工作区')).not.toBeInTheDocument()
+  expect(screen.queryByText('团队会议工作区')).not.toBeInTheDocument()
+  const brandLink = document.querySelector('.workspace-brand')
+  expect(brandLink?.querySelector('svg.brand-mark-svg')).not.toBeNull()
+  expect(brandLink?.querySelector('.brand-mark')?.textContent?.trim()).toBe('')
 })
 
 it('nests the workspace shell in a naive layout with sider and content', () => {
@@ -80,18 +85,34 @@ it('shows administrator navigation only to administrators', async () => {
   await waitFor(() => expect(screen.queryByRole('link', { name: '用户' })).not.toBeInTheDocument())
 })
 
-it('shows the unread badge on the inbox entry', () => {
+it('shows a single quiet unread dot cue on the inbox entry with no duplicate numeric badge', () => {
   unreadCount.value = 3
   render(App)
 
   const workspaceNavigation = screen.getByRole('navigation', { name: '工作区导航' })
   const inboxLink = within(workspaceNavigation).getByRole('link', { name: '收件箱' })
 
-  // NBadge animates numbers through a slot machine, so assert on the badge element instead of
-  // a single text node.
-  const badge = inboxLink.querySelector('.n-badge[aria-hidden="true"]')
+  const badge = inboxLink.querySelector('.n-badge.inbox-quiet-cue[aria-hidden="true"]')
   expect(badge).not.toBeNull()
-  expect(badge).toHaveTextContent('3')
+  expect(badge?.querySelector('.n-badge-sup')).not.toBeNull()
+  expect(badge).not.toHaveTextContent('3')
+  // TopBar bell must not carry a second competing badge.
+  const bell = screen.getByRole('button', { name: '收件箱' })
+  expect(bell.closest('.n-badge')).toBeNull()
+})
+
+it('switches between light and dark themes from the account menu', async () => {
+  render(App)
+
+  await fireEvent.click(screen.getByRole('button', { name: '账户菜单' }))
+  await fireEvent.click(await screen.findByText('深色'))
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  expect(document.documentElement.style.colorScheme).toBe('dark')
+
+  await fireEvent.click(screen.getByRole('button', { name: '账户菜单' }))
+  await fireEvent.click(await screen.findByText('浅色'))
+  expect(document.documentElement.dataset.theme).toBe('light')
+  expect(document.documentElement.style.colorScheme).toBe('light')
 })
 
 it('logs out from the account dropdown, clears the session, and returns to login', async () => {
@@ -117,7 +138,7 @@ it('opens account settings from the account dropdown', async () => {
   expect(pushMock).toHaveBeenCalledWith('/account')
 })
 
-it('shows the unread bell and opens the inbox', async () => {
+it('polls unread state and opens the inbox from the topbar bell', async () => {
   apiMock.mockImplementation((path: string) =>
     path.startsWith('/api/inbox/changes')
       ? Promise.resolve({ notifications: [], next_cursor: 4, has_more: false, unread_count: 2 })
@@ -127,7 +148,7 @@ it('shows the unread bell and opens the inbox', async () => {
 
   const bell = await screen.findByRole('button', { name: '收件箱' })
   await waitFor(() => expect(apiMock).toHaveBeenCalledWith('/api/inbox/changes?cursor=0&limit=1'))
-  await waitFor(() => expect(bell.closest('.n-badge')).toHaveTextContent('2'))
+  await waitFor(() => expect(unreadCount.value).toBe(2))
 
   await fireEvent.click(bell)
   expect(pushMock).toHaveBeenCalledWith('/inbox')

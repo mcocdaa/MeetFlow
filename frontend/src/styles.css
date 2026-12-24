@@ -15,23 +15,24 @@
  */
 
 :root {
-  color-scheme: light;
+  color-scheme: light dark;
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #17232d;
-  background: #f1f3f5;
+  color: var(--ink);
+  background: var(--canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
-  --ink: #17232d;
-  --muted: #66727f;
-  --paper: #fbfcfd;
-  --canvas: #f1f3f5;
-  --line: #d7dde3;
+  --ink: #16191f;
+  --muted: #5c6470;
+  --paper: #ffffff;
+  --canvas: #fafafa;
+  --surface-subtle: #f3f4f6;
+  --line: #e2e5ea;
   --green: #0b6a58;
   --green-dark: #075044;
   --green-soft: #dcebe6;
   --amber: #e9a23b;
   --red: #ae3f36;
-  --shadow: 0 8px 22px rgba(31, 43, 55, .07);
+  --shadow: 0 8px 22px rgba(22, 25, 31, .06);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -40,7 +41,27 @@
   --space-6: 32px;
   --control-height: 40px;
   --control-height-small: 34px;
-  --radius-control: 8px;
+  --radius-control: 9px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #edf0f5;
+  --muted: #9aa3b2;
+  --paper: #171a21;
+  --canvas: #0f1115;
+  --surface-subtle: #1e222b;
+  --line: #262b36;
+  --green: #2aa88e;
+  --green-dark: #45bfa5;
+  --green-soft: rgba(42, 168, 142, .16);
+  --amber: #eab354;
+  --red: #e06666;
+  --shadow: 0 10px 28px rgba(0, 0, 0, .42);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -195,22 +216,20 @@ input:focus, textarea:focus, select:focus { border-color: var(--green); box-shad
 /* MeetFlow 1.0 workspace shell（NLayout has-sider 提供 flex 行布局；窗口滚动保持 body 语义） */
 .shell-layout.n-layout { min-height: 100vh; overflow: visible; }
 .shell-layout .n-layout-scroll-container { overflow: visible; height: auto; }
-.app-shell .workspace-sidebar { position: sticky; top: 0; height: 100vh; box-sizing: border-box; color: #dbe3ef; background: #172033; border-right: 1px solid #27334a; }
+.app-shell .workspace-sidebar { position: sticky; top: 0; height: 100vh; box-sizing: border-box; color: #dbe1ea; background: #14171d; border-right: 1px solid #242934; }
 .sidebar-body { min-height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; padding: 24px 16px; }
-.workspace-brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; color: white; text-decoration: none; }
-.workspace-brand > span:last-child { display: grid; gap: 2px; }
-.workspace-brand small { color: #8fa0b9; font-size: .7rem; font-weight: 500; }
+.workspace-brand { display: flex; align-items: center; gap: 12px; padding: 0 8px; color: white; text-decoration: none; font-size: 1rem; letter-spacing: -.015em; }
 .sidebar-nav { display: grid; gap: 4px; }
 .sidebar-nav .n-menu-item-content { padding-left: 0; padding-right: 0; }
 .sidebar-nav .n-menu-item-content-header { width: 100%; }
-.sidebar-nav a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: #b7c2d3; text-decoration: none; font-size: .92rem; }
+.sidebar-nav a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; color: #b8c0ce; text-decoration: none; font-size: .92rem; }
+.sidebar-nav a .inbox-quiet-cue { margin-left: auto; }
 .sidebar-nav-icon { flex: 0 0 auto; opacity: .78; }
 .sidebar-nav a:hover .sidebar-nav-icon, .sidebar-nav a.router-link-exact-active .sidebar-nav-icon { opacity: 1; }
-.sidebar-admin { margin-top: auto; padding-top: 18px; border-top: 1px solid #2b3850; }
-.sidebar-admin p { margin: 0 12px 6px; color: #72839e; font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.workspace-main { min-width: 0; background: #f5f6f8; }
-.workspace-topbar { min-height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 32px; background: rgba(255,255,255,.9); border-bottom: 1px solid #e3e6eb; }
-.workspace-label { color: #7a8493; font-size: .82rem; }
+.sidebar-admin { margin-top: auto; padding-top: 18px; border-top: 1px solid #242934; }
+.sidebar-admin p { margin: 0 12px 6px; color: #7e8898; font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.workspace-main { min-width: 0; background: var(--canvas); color: var(--ink); }
+.workspace-topbar { min-height: 60px; display: flex; align-items: center; justify-content: flex-end; padding: 0 32px; background: color-mix(in srgb, var(--paper) 92%, transparent); border-bottom: 1px solid var(--line); }
 @media (max-width: 800px) {
   /* Sider becomes a full-width top bar and the workspace nav wraps into three columns. */
   .shell-layout .n-layout-scroll-container { flex-direction: column !important; }
@@ -436,6 +455,133 @@ input:focus, textarea:focus, select:focus { border-color: var(--green); box-shad
   border-color: var(--green);
   background: #f4fbf7 !important;
   box-shadow: 0 0 0 2px rgba(11, 106, 88, 0.15);
+}
+
+.account-theme-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 96px;
+}
+.account-theme-check {
+  color: var(--green);
+  flex-shrink: 0;
+}
+
+.mf-tooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 7px;
+  max-width: min(280px, calc(100vw - 16px));
+  width: max-content;
+  background: #171a21;
+  color: #f4f6f9;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: break-word;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
+  z-index: 10000;
+}
+.mf-tooltip-fallback {
+  display: none;
+}
+.mf-tooltip-fallback.is-open,
+.mf-tooltip:popover-open {
+  display: block;
+}
+:root[data-theme="dark"] .mf-tooltip {
+  background: #252a35;
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f4f6f9;
+}
+
+:root[data-theme="dark"] .workspace-section,
+:root[data-theme="dark"] .project-card,
+:root[data-theme="dark"] .decision-row,
+:root[data-theme="dark"] .agenda-queue-row,
+:root[data-theme="dark"] .attachment-card,
+:root[data-theme="dark"] .markdown-editor,
+:root[data-theme="dark"] .completed-outcome-accordion,
+:root[data-theme="dark"] .completed-agenda-list .completed-outcome-row,
+:root[data-theme="dark"] .completed-agenda-notes {
+  background: var(--paper);
+  border-color: var(--line);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .outcome-list article,
+:root[data-theme="dark"] .outcome-composer,
+:root[data-theme="dark"] .agenda-add-form,
+:root[data-theme="dark"] .latest-update,
+:root[data-theme="dark"] .completed-outcome-body,
+:root[data-theme="dark"] .upload-box,
+:root[data-theme="dark"] .meeting-advanced-panel {
+  background: var(--surface-subtle);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .attention-card {
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .attention-card:hover {
+  border-color: #3a4254;
+  background: var(--surface-subtle);
+}
+:root[data-theme="dark"] .icon-button {
+  background: var(--surface-subtle);
+  color: var(--muted);
+}
+:root[data-theme="dark"] .icon-button:hover,
+:root[data-theme="dark"] .icon-button:focus-visible {
+  background: #262c38;
+  color: var(--ink);
+}
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select {
+  background: #12151b;
+  border-color: var(--line);
+  color: var(--ink);
+}
+:root[data-theme="dark"] label {
+  color: var(--muted);
+}
+:root[data-theme="dark"] .tag,
+:root[data-theme="dark"] .attention-kind,
+:root[data-theme="dark"] .agenda-index,
+:root[data-theme="dark"] .action-user-pill,
+:root[data-theme="dark"] .action-date-pill,
+:root[data-theme="dark"] .markdown pre,
+:root[data-theme="dark"] .markdown code {
+  background: var(--surface-subtle);
+  color: var(--ink);
+}
+:root[data-theme="dark"] .next-meeting-card {
+  background: rgba(42, 168, 142, 0.12);
+}
+:root[data-theme="dark"] .agenda-queue,
+:root[data-theme="dark"] .agenda-outcomes,
+:root[data-theme="dark"] .agenda-flow-actions,
+:root[data-theme="dark"] .agenda-attachments,
+:root[data-theme="dark"] .upcoming-meeting,
+:root[data-theme="dark"] .project-record-row,
+:root[data-theme="dark"] .compact-row,
+:root[data-theme="dark"] .ai-work-brief-heading,
+:root[data-theme="dark"] .comment-thread {
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .action-checkbox-btn {
+  background: #12151b;
+  border-color: #4b5566;
+}
+:root[data-theme="dark"] .button-quiet:not(:disabled):hover {
+  border-color: #3a4254;
+  background: var(--surface-subtle);
 }
 
 @media (prefers-reduced-motion: reduce) {

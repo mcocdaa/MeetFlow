@@ -5,6 +5,7 @@ import { NButton, NIcon, NPopconfirm, NUpload, useMessage, type UploadFileInfo }
 import { errorMessage } from '../utils/errors'
 
 import { api } from '../api/client'
+import { vTooltip } from '../directives/tooltip'
 import type { Attachment } from '../domain/meetings'
 import { useI18n } from '../i18n'
 
@@ -92,7 +93,7 @@ async function remove(attachment: Attachment) {
       <article v-for="attachment in attachments" :key="attachment.id" class="attachment-card">
         <img v-if="attachment.attachment_type === 'image'" :src="fileUrl(attachment)" :alt="attachment.original_name" />
         <div v-else class="file-glyph" aria-hidden="true"><n-icon :size="24"><FileText /></n-icon></div>
-        <div class="attachment-meta"><strong :title="attachment.original_name">{{ attachment.original_name }}</strong><span>{{ formatSize(attachment.size) }} · {{ attachment.created_by.display_name }}</span></div>
+        <div class="attachment-meta"><strong v-tooltip="attachment.original_name">{{ attachment.original_name }}</strong><span>{{ formatSize(attachment.size) }} · {{ attachment.created_by.display_name }}</span></div>
         <div class="row-actions">
           <a class="button button-small button-quiet" :href="fileUrl(attachment)" download>{{ tr('下载', 'Download') }}</a>
           <n-popconfirm v-if="attachment.can_delete" :positive-text="tr('确认', 'Confirm')" :negative-text="tr('取消', 'Cancel')" @positive-click="remove(attachment)">

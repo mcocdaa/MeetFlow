@@ -46,7 +46,7 @@ docker run -d --name meetflow --init --read-only --tmpfs /tmp:size=64m \
   ghcr.io/mcocdaa/meetflow:latest
 ```
 
- Or start from source with Docker Compose:
+Or start quickly with Docker Compose and check the health endpoint:
 
 ```bash
 MEETFLOW_IMAGE=ghcr.io/mcocdaa/meetflow:latest docker compose up -d

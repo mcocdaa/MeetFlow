@@ -1,5 +1,7 @@
 # MeetFlow 运维指南
 
+> Status: active | Authority: user-approved
+
 本文面向部署或维护 MeetFlow 服务器的开发者和 agent。普通使用者应先阅读仓库根目录的[README](../README.md)，其中提供公开镜像的一条启动命令。
 
 ## 生产配置边界

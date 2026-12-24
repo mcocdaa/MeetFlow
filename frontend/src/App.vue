@@ -1,27 +1,70 @@
 <script setup lang="ts">
-import { Bell } from '@lucide/vue'
+import { Bell, Check, Monitor, Moon, Sun } from '@lucide/vue'
 import {
-  NBadge, NConfigProvider, NDialogProvider, NDropdown, NIcon, NLayout, NLayoutContent,
-  NMessageProvider, dateZhCN, zhCN,
+  NConfigProvider, NDialogProvider, NDropdown, NIcon, NLayout, NLayoutContent,
+  NMessageProvider, darkTheme, dateZhCN, zhCN, type DropdownOption,
 } from 'naive-ui'
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, h, onBeforeUnmount, onMounted, watch } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
 
 import { api } from './api/client'
 import { clearSession, session, type SessionUser } from './auth/session'
 import AppAvatar from './components/AppAvatar.vue'
 import AppSidebar from './components/AppSidebar.vue'
-import { resetUnread, startUnreadPolling, unreadCount } from './composables/useInboxUnread'
+import { resetUnread, startUnreadPolling } from './composables/useInboxUnread'
+import {
+  initTheme, isDarkTheme, setThemePreference, themePreference, type ThemePreference,
+} from './composables/useTheme'
 import { resetUserNames } from './composables/useUserNameMap'
+import { vTooltip } from './directives/tooltip'
 import { useI18n } from './i18n'
 import { loadPluginFrontendModules } from './plugins/runtime'
-import { naiveThemeOverrides } from './theme/naive'
+import { naiveDarkThemeOverrides, naiveThemeOverrides } from './theme/naive'
 
 const router = useRouter()
 const { locale, toggleLocale, tr } = useI18n()
 
-const accountOptions = computed(() => [
+function renderThemeIcon(mode: ThemePreference) {
+  const Icon = mode === 'light' ? Sun : mode === 'dark' ? Moon : Monitor
+  return () => h(NIcon, { size: 15 }, { default: () => h(Icon, { size: 15, 'aria-hidden': 'true' }) })
+}
+
+function renderThemeLabel(label: string, mode: ThemePreference) {
+  return () =>
+    h('span', { class: 'account-theme-option' }, [
+      label,
+      themePreference.value === mode
+        ? h(Check, { size: 14, class: 'account-theme-check', 'aria-hidden': 'true' })
+        : null,
+    ])
+}
+
+const accountOptions = computed<DropdownOption[]>(() => [
   { key: 'account', label: tr('账号设置', 'Account Settings') },
+  { type: 'divider', key: 'd-theme' },
+  {
+    type: 'group',
+    key: 'theme-group',
+    label: tr('外观主题', 'Appearance'),
+    children: [
+      {
+        key: 'theme:system',
+        label: renderThemeLabel(tr('跟随系统', 'System'), 'system'),
+        icon: renderThemeIcon('system'),
+      },
+      {
+        key: 'theme:light',
+        label: renderThemeLabel(tr('浅色', 'Light'), 'light'),
+        icon: renderThemeIcon('light'),
+      },
+      {
+        key: 'theme:dark',
+        label: renderThemeLabel(tr('深色', 'Dark'), 'dark'),
+        icon: renderThemeIcon('dark'),
+      },
+    ],
+  },
+  { type: 'divider', key: 'd-logout' },
   { key: 'logout', label: tr('退出登录', 'Sign Out') },
 ])
 
@@ -45,7 +88,13 @@ async function onAccountSelect(key: string | number) {
     await logout()
     return
   }
-  if (key === 'account') await router.push('/account')
+  if (key === 'account') {
+    await router.push('/account')
+    return
+  }
+  if (key === 'theme:system' || key === 'theme:light' || key === 'theme:dark') {
+    setThemePreference(key.slice('theme:'.length) as ThemePreference)
+  }
 }
 
 function handleAuthExpired() {
@@ -54,7 +103,7 @@ function handleAuthExpired() {
 }
 
 // The shell owns the only unread poller: it starts with a session and stops (plus resets the
-// badge) on logout or session expiry. Views refresh through `refreshUnread()` instead.
+// cue) on logout or session expiry. Views refresh through `refreshUnread()` instead.
 let stopUnreadPolling: (() => void) | null = null
 
 watch(
@@ -71,7 +120,10 @@ watch(
   { immediate: true },
 )
 
-onMounted(() => window.addEventListener('meetflow:auth-expired', handleAuthExpired))
+onMounted(() => {
+  initTheme()
+  window.addEventListener('meetflow:auth-expired', handleAuthExpired)
+})
 onBeforeUnmount(() => {
   window.removeEventListener('meetflow:auth-expired', handleAuthExpired)
   stopUnreadPolling?.()
@@ -81,7 +133,8 @@ onBeforeUnmount(() => {
 
 <template>
   <NConfigProvider
-    :theme-overrides="naiveThemeOverrides"
+    :theme="isDarkTheme ? darkTheme : null"
+    :theme-overrides="isDarkTheme ? naiveDarkThemeOverrides : naiveThemeOverrides"
     :locale="locale === 'zh' ? zhCN : null"
     :date-locale="locale === 'zh' ? dateZhCN : null"
   >
@@ -93,24 +146,28 @@ onBeforeUnmount(() => {
               <AppSidebar />
               <NLayoutContent class="workspace-main">
                 <header class="workspace-topbar">
-                  <span class="workspace-label">{{ tr('共享工作区', 'Shared Workspace') }}</span>
                   <div class="topbar-actions topbar-right">
                     <button
                       type="button"
                       class="lang-toggle-btn"
                       data-action="toggle-locale"
                       data-testid="lang-toggle-btn"
+                      v-tooltip="locale === 'zh' ? 'Switch to English' : '切换到中文'"
                       :aria-label="locale === 'zh' ? 'Switch to English' : '切换到中文'"
                       @click="toggleLocale"
                     >
                       <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
                       <span class="lang-label">{{ locale === 'zh' ? 'EN' : '中文' }}</span>
                     </button>
-                    <NBadge :value="unreadCount" :show="unreadCount > 0">
-                      <button type="button" class="icon-button" :aria-label="tr('收件箱', 'Inbox')" @click="router.push('/inbox')">
-                        <NIcon :size="18"><Bell :size="18" aria-hidden="true" /></NIcon>
-                      </button>
-                    </NBadge>
+                    <button
+                      type="button"
+                      class="icon-button"
+                      v-tooltip="tr('收件箱', 'Inbox')"
+                      :aria-label="tr('收件箱', 'Inbox')"
+                      @click="router.push('/inbox')"
+                    >
+                      <NIcon :size="18"><Bell :size="18" aria-hidden="true" /></NIcon>
+                    </button>
                     <NDropdown :options="accountOptions" trigger="click" @select="onAccountSelect">
                       <button type="button" class="account-menu-trigger" :aria-label="tr('账户菜单', 'Account menu')">
                         <AppAvatar :name="session.user.display_name" :color="session.user.avatar_color" :size="30" />
@@ -129,4 +186,3 @@ onBeforeUnmount(() => {
     </NMessageProvider>
   </NConfigProvider>
 </template>
-

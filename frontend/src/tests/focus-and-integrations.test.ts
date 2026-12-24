@@ -127,8 +127,10 @@ describe('P0 Features: Bidirectional Actions, Focus Mode, Calendar & Webhooks', 
     })
 
     expect(screen.getByText('推进架构重构')).toBeInTheDocument()
-    const checkbox = screen.getByTitle('切换完成状态')
+    const checkbox = screen.getByRole('button', { name: '切换完成状态' })
     expect(checkbox).toBeInTheDocument()
+    await fireEvent.mouseEnter(checkbox)
+    expect(document.getElementById('mf-tooltip')).toHaveTextContent('切换完成状态')
 
     // Click to toggle to done
     await fireEvent.click(checkbox)
@@ -162,8 +164,10 @@ describe('P0 Features: Bidirectional Actions, Focus Mode, Calendar & Webhooks', 
       },
     })
 
-    const statusPill = screen.getByTitle('点击切换状态')
+    const statusPill = screen.getByRole('button', { name: '待办' })
     expect(statusPill).toHaveTextContent('待办')
+    await fireEvent.mouseEnter(statusPill)
+    expect(document.getElementById('mf-tooltip')).toHaveTextContent('点击切换状态')
 
     // Click cycles open -> in_progress
     await fireEvent.click(statusPill)

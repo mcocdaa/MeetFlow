@@ -35,10 +35,12 @@ Object.defineProperty(Element.prototype, 'scrollTo', {
 })
 
 import { setLocale } from '../i18n'
+import { resetThemeForTest } from '../composables/useTheme'
 
 afterEach(() => {
   cleanup()
   setLocale('zh')
+  resetThemeForTest()
   try {
     window.localStorage?.removeItem('meetflow_lang')
   } catch {

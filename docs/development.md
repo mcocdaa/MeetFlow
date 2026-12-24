@@ -1,5 +1,7 @@
 # MeetFlow 开发指南
 
+> Status: active | Authority: mixed (Part I user-approved; Part II ai-derived)
+
 本文面向修改 MeetFlow 源码的开发者和 agent。部署或维护服务器请阅读[运维指南](operations.md)，发布镜像请阅读[发布指南](release.md)。
 
 ## 架构概览
@@ -7,7 +9,7 @@
 - 后端是 Python 3.12 上的 FastAPI 和 SQLAlchemy 服务；路由、领域服务与数据模型都位于 `backend/app/`。`backend/app/main.py` 显式把所有 `/api/*` 路由镜像挂载至 `/api/v1/*`，确保 `/openapi.json` 原生暴露完整版本化接口契约（不通过中间件改写路径）。
 - 会议纪要原子导入逻辑集中在 `backend/app/agendas/ingestion.py::AgendaIngestionService`，支持普通行与 Markdown 列表项前缀（`- `、`* `、`+ `、`1. `）以及尾随 `@owner` 语法。
 - 群聊通知通过 `backend/app/webhooks/adapter.py` 的 `WebhookChannel` 协议与 `WEBHOOK_CHANNELS` 注册表分发，当前支持 `feishu`、`dingtalk` 与 `generic` 三种通道。
-- 前端是 Vue 3、TypeScript 与 Vite，源码位于 `frontend/src/`；生产构建由同一个 FastAPI 服务提供。UI 使用 Naive UI（仅浅色主题）并保留深绿品牌：`frontend/src/theme/naive.ts` 维护 `themeOverrides` 与状态色映射（`statusTone`/`priorityTone`），品牌 token 的唯一权威值仍是 `frontend/src/styles.css` 的 `:root`（改一处必须两处同步）。图标一律 `@lucide/vue` 组件经 `NIcon` 渲染，字母头像统一走 `AppAvatar`（优先使用后端 `avatar_color`）；编辑器与富文本渲染沿用 Milkdown Crepe 与 marked + DOMPurify；状态保持既有 reactive 单例模式（`auth/session.ts`、`useInboxUnread`、`useUserNameMap`），不引入 Pinia。
+- 前端是 Vue 3、TypeScript 与 Vite，源码位于 `frontend/src/`；生产构建由同一个 FastAPI 服务提供。UI 使用 Naive UI 并支持中性亮/暗主题切换（`useTheme` + 账户菜单内切换，同步 `color-scheme` 与 `data-theme`）与深绿品牌：`frontend/src/theme/naive.ts` 维护亮/暗两套 `themeOverrides` 与状态色映射（`statusTone`/`priorityTone`），与 `frontend/src/styles.css` 令牌保持一致。图标一律 `@lucide/vue` 组件经 `NIcon` 渲染，字母头像统一走 `AppAvatar`（优先使用后端 `avatar_color`），操作按钮悬浮说明走顶层 `popover="manual"` 指令（`v-tooltip`）；编辑器与富文本渲染沿用 Milkdown Crepe 与 marked + DOMPurify；状态保持既有 reactive 单例模式（`auth/session.ts`、`useInboxUnread`、`useUserNameMap`），不引入 Pinia。
 - 跨页交互约定：创建/编辑实体用右侧 `n-drawer` 表单（宽度 `min(560px, 100vw)`），确认/破坏性操作优先 `n-popconfirm`（信息量大时 `n-dialog`）；瞬时反馈用 `n-message`，页面级错误保留行内 `n-alert`；稠密全局列表（行动项、决策、管理员用户、插件事件）用 `n-data-table` + 服务端筛选分页，富内容面（首页、项目、会议、工作区）保留卡片/行布局。
 - SQLite 保存结构化数据，附件和备份保存在数据目录。容器运行时的持久化目录是 `/app/data`，部署时对应宿主机的 `./data/`。
 - 生产镜像只有一个应用容器。Vue 资源在构建阶段生成，运行阶段启动 Uvicorn 和内置的插件任务 worker。

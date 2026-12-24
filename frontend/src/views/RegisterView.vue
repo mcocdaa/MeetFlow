@@ -3,6 +3,7 @@ import { CheckCircle2 } from '@lucide/vue'
 import { NAlert, NButton, NForm, NFormItem, NIcon, NInput, type FormInst, type FormRules } from 'naive-ui'
 import { computed, reactive, ref } from 'vue'
 import { useI18n } from '../i18n'
+import BrandMark from '../components/BrandMark.vue'
 import { errorMessage } from '../utils/errors'
 
 import { api } from '../api/client'
@@ -60,7 +61,7 @@ async function submit() {
   <main class="auth-layout auth-layout-single">
     <section class="auth-card" aria-labelledby="register-title">
       <div class="auth-card-top">
-        <div class="brand-mark">M</div>
+        <div class="brand-mark"><BrandMark :size="24" /></div>
         <button type="button" class="lang-toggle-btn" data-action="toggle-locale" @click="toggleLocale">
           <svg class="icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
           <span class="lang-label">{{ t('app.langToggle') }}</span>

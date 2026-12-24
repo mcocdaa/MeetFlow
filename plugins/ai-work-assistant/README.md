@@ -1,5 +1,7 @@
 # AI 工作助手
 
+> Status: active | Authority: ai-derived
+
 这是 MeetFlow 随镜像提供的固定插件。它仅调用管理员配置的 OpenAI 兼容
 `/chat/completions` 接口，生成可编辑内容；它没有工具调用能力，也不能直接写入会议、项目或行动项。
 
