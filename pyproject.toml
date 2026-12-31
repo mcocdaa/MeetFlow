@@ -18,11 +18,11 @@ dependencies = [
   "jsonschema>=4.26.0,<5",
   "python-multipart>=0.0.34,<1",
   "PyYAML>=6.0.4,<7",
-  "httpx>=0.28.1,<1",
+  "httpx>=0.29.0,<1",
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=9.2.0,<10", "httpx>=0.28.1,<1", "setuptools>=84.2.1"]
+test = ["pytest>=9.2.0,<10", "httpx>=0.29.0,<1", "setuptools>=84.2.1"]
 
 [tool.setuptools.packages.find]
 where = ["backend"]
